@@ -18,7 +18,6 @@ player_CPPFLAGS = \
 player_LDADD = \
 	-L$(MLE_ROOT)/lib/rehearsal -lmlert  -lmleatk \
 	-L$(MLE_ROOT)/lib -lDWP -lmlmath -lmlutil \
-	-L$(MLE_ROOT)/lib/rehearsal -livroles \
 	$(MLE_ROOT)/lib/rehearsal/Mle3dRole.so \
 	$(MLE_ROOT)/lib/rehearsal/Mle3dColorMapMediaRef.so \
 	$(MLE_ROOT)/lib/rehearsal/Mle3dModelMediaRef.so \

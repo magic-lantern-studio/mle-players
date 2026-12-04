@@ -129,7 +129,7 @@
     </ResourceCompile>
     <Link>
       <RegisterOutput>true</RegisterOutput>
-      <AdditionalDependencies>mleatkd.lib;ivrolesd.lib;Mle2dSetd.lib;Mle3dSetd.lib;DWPd.lib;MleIvStaged.lib;mlertd.lib;mlmathd.lib;coin3d.lib;sowin1d.lib;odbc32.lib;odbccp32.lib;wsock32.lib;opengl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>mleatkd.lib;Mle2dSetd.lib;Mle3dSetd.lib;DWPd.lib;MleIvStaged.lib;mlertd.lib;mlmathd.lib;coin3d.lib;sowin1d.lib;odbc32.lib;odbccp32.lib;wsock32.lib;opengl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(MLE_HOME)/lib/rehearsal;$(MLE_HOME)/lib/tools;$(COINDIR)/lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <ModuleDefinitionFile>.\RehearsalPlayer.def</ModuleDefinitionFile>
       <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -166,7 +166,7 @@
     </ResourceCompile>
     <Link>
       <RegisterOutput>true</RegisterOutput>
-      <AdditionalDependencies>mleatkd.lib;ivrolesd.lib;Mle2dSetd.lib;Mle3dSetd.lib;DWPd.lib;MleIvStaged.lib;mlertd.lib;mlmathd.lib;coin3d.lib;sowin1d.lib;odbc32.lib;odbccp32.lib;wsock32.lib;opengl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>mleatkd.lib;Mle2dSetd.lib;Mle3dSetd.lib;DWPd.lib;MleIvStaged.lib;mlertd.lib;mlmathd.lib;coin3d.lib;sowin1d.lib;odbc32.lib;odbccp32.lib;wsock32.lib;opengl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(MLE_ROOT)/lib64/rehearsal;$(COINDIR)/lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <ModuleDefinitionFile>.\RehearsalPlayer.def</ModuleDefinitionFile>
       <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -203,7 +203,7 @@
     </ResourceCompile>
     <Link>
       <RegisterOutput>true</RegisterOutput>
-      <AdditionalDependencies>mleatk.lib;ivroles.lib;Mle2dSet.lib;Mle3dSet.lib;DWP.lib;MleIvStage.lib;mlert.lib;mlmath.lib;coin3.lib;sowin1.lib;odbc32.lib;odbccp32.lib;wsock32.lib;opengl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>mleatk.lib;Mle2dSet.lib;Mle3dSet.lib;DWP.lib;MleIvStage.lib;mlert.lib;mlmath.lib;coin3.lib;sowin1.lib;odbc32.lib;odbccp32.lib;wsock32.lib;opengl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(MLE_HOME)/lib/rehearsal;$(MLE_HOME)/lib/tools;$(COINDIR)/lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <ModuleDefinitionFile>.\RehearsalPlayer.def</ModuleDefinitionFile>
       <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -241,7 +241,7 @@
     </ResourceCompile>
     <Link>
       <RegisterOutput>true</RegisterOutput>
-      <AdditionalDependencies>mleatk.lib;ivroles.lib;Mle2dSet.lib;Mle3dSet.lib;DWP.lib;MleIvStage.lib;mlert.lib;mlmath.lib;coin3.lib;sowin1.lib;odbc32.lib;odbccp32.lib;wsock32.lib;opengl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>mleatk.lib;Mle2dSet.lib;Mle3dSet.lib;DWP.lib;MleIvStage.lib;mlert.lib;mlmath.lib;coin3.lib;sowin1.lib;odbc32.lib;odbccp32.lib;wsock32.lib;opengl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(MLE_ROOT)/lib64/rehearsal;$(COINDIR)/lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <ModuleDefinitionFile>.\RehearsalPlayer.def</ModuleDefinitionFile>
       <GenerateDebugInformation>true</GenerateDebugInformation>
