@@ -5,7 +5,9 @@ The mle-players project provides examples for playing Magic Lantern titles. For 
 
 ## Build Status
 
-AppVeyor CI for Ubuntu 22.04 LTS 64-bit: <img src="https://ci.appveyor.com/api/projects/status/50s9hs6hjj1i2xmk?svg=true" alt="Project Badge">
+GitHub Actions for Ubuntu 24.04: <a href="https://github.com/magic-lantern-studio/mle-players/actions/workflows/continuous-integration-ubuntu-24.04.yml"><img src="https://github.com/magic-lantern-studio/mle-players/actions/workflows/continuous-integration-ubuntu-24.04.yml/badge.svg" alt="Build (Ubuntu 24.04)"></a>
+
+GitHub Actions for Windows (Visual Studio 2022): <a href="https://github.com/magic-lantern-studio/mle-players/actions/workflows/continuous-integration-windows-msvc17.yml"><img src="https://github.com/magic-lantern-studio/mle-players/actions/workflows/continuous-integration-windows-msvc17.yml/badge.svg" alt="Build (Windows, Visual Studio 2022)"></a>
 
 ## Documentation
 
