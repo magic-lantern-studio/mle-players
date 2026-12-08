@@ -91,6 +91,12 @@
 
 // Include Magic Lantern Player header files.
 #include <mle/MlePlayer.h>
+#include "mle/mlLoaders.h"
+#include "mle/player.h"
+#include "mle/DwpGroup.h"
+#include "mle/DwpScene.h"
+#include "mle/DwpMediaRef.h"
+#include "mle/DwpSet.h"
 #ifdef MLE_SOQT
 #include <mle/ivstage.h>
 #include <mle/QtStageWindow.h>
@@ -182,6 +188,8 @@ InitEnv(int argc,char **argv)
 	// Workprint initialization.
 	MLE_TRACE_INFO(g_traceFd, Starting DWP initialization);
 	mleDwpInit();
+	// The Runtime Engine has no loaders of its own.
+	mlLoadersInit();
 	MleScene::initClass();
 	MleGroup::initClass();
 
@@ -414,7 +422,16 @@ InitEnv(int argc,char **argv)
 			exit(-1);
 		}
 		else {
-			// Set player callbacks for runtime engine usage.
+			// The Runtime Engine asks the authoring tools for what it loads.
+			mlInitPlayer();
+			mlAddGetWorkprintGroup([](const char *name) -> MleDwpItem * {
+			    return _mlPlayer->sendGetWorkprintGroup(name); });
+			mlAddGetWorkprintScene([](const char *name) -> MleDwpItem * {
+			    return _mlPlayer->sendGetWorkprintScene(name); });
+			mlAddGetWorkprintMediaRef([](const char *name) -> MleDwpItem * {
+			    return _mlPlayer->sendGetWorkprintMediaRef(name); });
+			mlAddGetWorkprintSet([](const char *name) -> MleDwpItem * {
+			    return _mlPlayer->sendGetWorkprintSet(name); });
 		}
 
         // Todo: We probably really want to take this out of here.

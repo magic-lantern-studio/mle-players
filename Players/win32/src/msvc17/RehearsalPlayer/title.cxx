@@ -82,6 +82,12 @@
 #include <mle/DwpStage.h>
 
 #include <mle/MlePlayer.h>
+#include "mle/mlLoaders.h"
+#include "mle/player.h"
+#include "mle/DwpGroup.h"
+#include "mle/DwpScene.h"
+#include "mle/DwpMediaRef.h"
+#include "mle/DwpSet.h"
 
 #include <mle/MleIvStage.h>
 
@@ -95,7 +101,7 @@
 //   the global _mlWorkprint.  If the tools are active, workprint information
 //   (and other interaction) is accessed through a communications object
 //   referenced by the global _mlPlayer.
-extern MLE_RUNTIME_API MlePlayer *_mlPlayer;
+MlePlayer *_mlPlayer = NULL;
 extern MLE_RUNTIME_API MleDwpItem *_mlWorkprint;
 
 // XXX this is somewhat of a hack.  Basically, this flag determines when
@@ -134,6 +140,8 @@ InitRuntime()
 {
 	// Workprint initialization.
 	mleDwpInit();
+	// The Runtime Engine has no loaders of its own.
+	mlLoadersInit();
 
 	// Note that the scheduler and stage are created before we attach
 	//   to the tools.  This is because the tools may immediately
@@ -314,6 +322,17 @@ InitTetheredPlayer(int argc, char **argv)
 		printf("ERROR mlplay: can't create MlePlayer\n");
 		exit(-1);
 	}
+
+	// The Runtime Engine asks the authoring tools for what it loads.
+	mlInitPlayer();
+	mlAddGetWorkprintGroup([](const char *name) -> MleDwpItem * {
+	    return _mlPlayer->sendGetWorkprintGroup(name); });
+	mlAddGetWorkprintScene([](const char *name) -> MleDwpItem * {
+	    return _mlPlayer->sendGetWorkprintScene(name); });
+	mlAddGetWorkprintMediaRef([](const char *name) -> MleDwpItem * {
+	    return _mlPlayer->sendGetWorkprintMediaRef(name); });
+	mlAddGetWorkprintSet([](const char *name) -> MleDwpItem * {
+	    return _mlPlayer->sendGetWorkprintSet(name); });
 
 	// XXX - We probably really want to take this out of here.
 	// Stage initialization

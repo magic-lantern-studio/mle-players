@@ -38,7 +38,7 @@ jobs:
       # (in inventor). The mle-atk artifact has the ATK, but also its own,
       # possibly older, copy of the core libraries and the parts up to the
       # sets, so only what the ATK installs is copied from it.
-      - name: Download mle-parts and mle-atk artifacts
+      - name: Download mle-parts, mle-atk and mle-loaders artifacts
         shell: cmd
         env:
           GH_TOKEN: ${{ github.token }}
@@ -79,12 +79,20 @@ jobs:
           if errorlevel 1 exit /b 1
           gh run download --repo magic-lantern-studio/mle-atk --name mle-atk-windows-Release --dir atk
           if errorlevel 1 exit /b 1
+          gh run download --repo magic-lantern-studio/mle-loaders --name mle-loaders-windows-Release --dir loaders
+          if errorlevel 1 exit /b 1
           mkdir %MLE_ROOT%\lib64\tools
           copy /Y atk\lib64\rehearsal\mleatk.lib %MLE_ROOT%\lib64\rehearsal
           if errorlevel 1 exit /b 1
           copy /Y atk\bin64\rehearsal\mleatk.dll %MLE_ROOT%\bin64\rehearsal
           if errorlevel 1 exit /b 1
           copy /Y atk\lib64\tools\mleatk.lib %MLE_ROOT%\lib64\tools
+          if errorlevel 1 exit /b 1
+          copy /Y loaders\lib64\rehearsal\mlloaders.lib %MLE_ROOT%\lib64\rehearsal
+          if errorlevel 1 exit /b 1
+          copy /Y loaders\lib64\tools\mlloaders.lib %MLE_ROOT%\lib64\tools
+          if errorlevel 1 exit /b 1
+          copy /Y loaders\include\mle\mlLoaders.h %MLE_ROOT%\include\mle
           if errorlevel 1 exit /b 1
           for %%h in (%ATK_HEADERS%) do copy /Y atk\include\mle\%%h %MLE_ROOT%\include\mle || exit /b 1
           dir %MLE_ROOT%\lib64\rehearsal
