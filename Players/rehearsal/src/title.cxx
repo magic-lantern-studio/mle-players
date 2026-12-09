@@ -439,7 +439,7 @@ InitEnv(int argc,char **argv)
 	    // Stage initialization
 	    char stageClass[100];
 	    strcpy(stageClass, 
-			getenv("MLESTAGE") ? getenv("MLE_STAGE") : "MleIvStage");
+			getenv("MLE_STAGE") ? getenv("MLE_STAGE") : "MleIvStage");
 
 	    // Look up the stage class.
 	    const MleStageClass *sc = MleStageClass::find(stageClass);

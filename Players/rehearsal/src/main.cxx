@@ -194,7 +194,11 @@ main(int argc, char *argv[])
 	args.commandName = argv[0];
 	args.workprint = NULL;
 	args.verbose = FALSE;
-	if (!parseArgs(argc, argv, &args))
+	// An authoring tool starts the player with the arguments of MlePlayer::create
+	// (the descriptors of the connection and the tool object), not a workprint.
+	const char *playMode = getenv("__MLE_PLAY_MODE__");
+	const bool fromTool = playMode && strcmp(playMode, "magiclantern") == 0;
+	if (!fromTool && !parseArgs(argc, argv, &args))
 	{
 		MLE_TRACE_ERROR(g_traceFd, argument parsing error);
 		exit(1);

@@ -73,7 +73,7 @@ list(JOIN library_path ":" library_path)
 
 # The test actor, role and set. A Debug player looks for the name with the postfix d. Its
 # symbols are those of the libraries of the player.
-set(test_parts TestPlayActor TestPlayRole TestPlaySet)
+set(test_parts TestPlayActor TestPlayRole TestPlaySet TestAskActor)
 foreach(part ${test_parts})
   add_library(${part} MODULE ${part}.cxx)
   set_target_properties(${part} PROPERTIES
@@ -90,13 +90,47 @@ foreach(part ${test_parts})
     $<$<CONFIG:Debug>:MLE_DEBUG>)
 endforeach()
 
-add_executable(playerTest testPlayer.cxx testTitle.cxx runPlayer.cxx)
+# The stand-in for an authoring tool uses the wire of the authoring toolkit. The
+# toolkit leaves its symbols to the program, so link what the player links. A Debug
+# library has the postfix d.
+if (CMAKE_BUILD_TYPE STREQUAL "Debug")
+  set(POSTFIX d)
+else()
+  set(POSTFIX "")
+endif()
+set(TOOL_LIBRARIES)
+foreach(lib mleatk mlert dwp mlmath mlutil)
+  if (lib MATCHES "^(mleatk|mlert)$")
+    set(hint $ENV{MLE_ROOT}/lib/rehearsal)
+  else()
+    set(hint $ENV{MLE_ROOT}/lib)
+  endif()
+  find_library(TOOL_${lib}_LIBRARY NAMES ${lib}${POSTFIX} HINTS ${hint} NO_DEFAULT_PATH)
+  if (NOT TOOL_${lib}_LIBRARY)
+    message(FATAL_ERROR "Could not find lib${lib}${POSTFIX} in ${hint}.")
+  endif()
+  list(APPEND TOOL_LIBRARIES ${TOOL_${lib}_LIBRARY})
+endforeach()
+
+add_executable(playerTest testPlayer.cxx testTitle.cxx runPlayer.cxx
+  testTool.cxx runTool.cxx)
 add_dependencies(playerTest ${test_parts})
+target_include_directories(playerTest PRIVATE $ENV{MLE_ROOT}/include)
+# The macros must match the toolkit.
+target_compile_definitions(playerTest PRIVATE
+  MLE_REHEARSAL
+  MLE_DIGITAL_WORKPRINT
+  MLE_NOT_UTIL_DLL
+  MLE_NOT_RUNTIME_DLL
+  MLE_NOT_DWP_DLL
+  $<$<CONFIG:Debug>:MLE_DEBUG>)
+# The toolkit and what it needs are found where the player finds them.
+set_target_properties(playerTest PROPERTIES BUILD_RPATH "${library_path}")
 target_compile_definitions(playerTest PRIVATE
   PLAYER_PROGRAM="${PLAYER_PROGRAM}"
   PLAYER_LIBRARY_PATH="${library_path}"
   PLAYER_TEST_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(playerTest GTest::gtest_main X11::X11)
+target_link_libraries(playerTest GTest::gtest_main X11::X11 ${TOOL_LIBRARIES})
 
 include(GoogleTest)
 enable_testing()

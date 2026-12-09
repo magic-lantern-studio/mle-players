@@ -89,6 +89,16 @@ class TestPlayActor : public MleActor
     int m_frame;
 };
 
+// An actor that asks for a scene, a group, a media reference and a set by name
+// when it is initialized. A player started by a tool asks the tool for them.
+class TestAskActor : public MleActor
+{
+    MLE_ACTOR_HEADER(TestAskActor);
+
+  public:
+    virtual void init(void);
+};
+
 // A role that records each frame, for the actor that it is of.
 class TestPlayRole : public MleRole
 {
