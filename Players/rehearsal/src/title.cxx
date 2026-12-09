@@ -388,12 +388,13 @@ InitEnv(int argc,char **argv)
 	    
 	    // Set a discriminator for entire session, 
 	    // so we only deal with items
-        // from this class of stage (e.g., "opengl")
-	    MleDwpTagAllDiscriminator *allDiscrim = 
-			    new MleDwpTagAllDiscriminator;
-	    allDiscrim->addTag("rehearsal");
-	    allDiscrim->addTag(stageName);
-	    _mlWorkprint->setDiscriminator(allDiscrim);
+        // from this class of stage (e.g., "opengl"): those that have no
+	    // tag, or a tag for the rehearsal player or for the stage.
+	    MleDwpTagDiscriminator *discrim = 
+			    new MleDwpTagDiscriminator;
+	    discrim->addTag("rehearsal");
+	    discrim->addTag(stageName);
+	    _mlWorkprint->setDiscriminator(discrim);
 
 	    free(stageName);
 	    free(stageClass);

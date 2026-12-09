@@ -119,15 +119,15 @@ TEST_F(TitleTest, ATitleWithoutAStageIsPlayedOnTheInventorStage)
         << run.describe();
 }
 
-// The player uses an item with no tag, and an item whose tags are all for the
-// rehearsal player or for its stage (TestStage). An item that has a tag for
-// anything else is left out, whatever else it has.
+// The player uses an item with no tag, and an item that has a tag for the
+// rehearsal player or for its stage (TestStage), whatever other tags it has. An
+// item with only tags for anything else is left out.
 TEST_F(TitleTest, ItemsAreChosenByTheirTagsForTheRehearsalStage)
 {
     PlayerRun run = play("Tagged.dwp", 1);
     EXPECT_EQ(0, run.status) << run.describe();
-    EXPECT_EQ((Lines{ "init 1", "init 2", "init 3", "init 4" }), linesOf(run.record, "init"))
-        << run.describe();
+    EXPECT_EQ((Lines{ "init 1", "init 2", "init 3", "init 4", "init 5", "init 7" }),
+              linesOf(run.record, "init")) << run.describe();
 }
 
 TEST_F(TitleTest, ClosingTheWindowEndsTheTitle)

@@ -27,5 +27,11 @@
     ( Actor +runtime runtimeOnly TestPlayActor
       ( Property id int 6 )
     )
+    ( Actor +runtime +rehearsal runtimeAndRehearsal TestPlayActor
+      ( Property id int 7 )
+    )
+    ( Actor +other otherOnly TestPlayActor
+      ( Property id int 8 )
+    )
   )
 )
