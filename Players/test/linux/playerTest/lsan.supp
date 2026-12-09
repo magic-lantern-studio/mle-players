@@ -1,0 +1,33 @@
+# Leak suppressions for the sanitizer run of the rehearsal player.
+#
+# Only Magic Lantern code is checked: a leak is not reported when a library
+# that is not Magic Lantern's is in the stack of the allocation (Coin and SoXt
+# start-up, the connection to the X server, OpenGL, and the like). A leak of
+# Magic Lantern code that is allocated by way of one of these libraries is
+# therefore not reported either.
+leak:libCoin
+leak:libSoXt
+leak:libX11
+leak:libxcb
+leak:libXt
+leak:libXm
+leak:libXext
+leak:libXi
+leak:libXpm
+leak:libICE
+leak:libSM
+leak:libfreeimage
+leak:libGL
+leak:libfontconfig
+leak:libfreetype
+leak:libdrm
+leak:libLLVM
+leak:swrast_dri
+
+# Known leaks of Magic Lantern libraries, in the test plan (section 2.3). The new
+# leaks of any other Magic Lantern code are reported.
+#
+# mle-atk: MlePlayer::recvLoadGroup reads the workprint of the group that the
+# tool sends and never frees it (the actor definitions in it must stay), and the
+# groups that it loads are not unloaded when the player ends.
+leak:MlePlayer::recvLoadGroup

@@ -198,7 +198,11 @@ main(int argc, char *argv[])
 	// (the descriptors of the connection and the tool object), not a workprint.
 	const char *playMode = getenv("__MLE_PLAY_MODE__");
 	const bool fromTool = playMode && strcmp(playMode, "magiclantern") == 0;
-	if (!fromTool && !parseArgs(argc, argv, &args))
+	const bool parsed = fromTool || parseArgs(argc, argv, &args);
+	// InitEnv reads the workprint from argv: the copy of its path is not used again.
+	free(args.workprint);
+	args.workprint = NULL;
+	if (!parsed)
 	{
 		MLE_TRACE_ERROR(g_traceFd, argument parsing error);
 		exit(1);

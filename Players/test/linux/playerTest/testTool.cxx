@@ -175,6 +175,27 @@ TEST(ToolTest, PauseStopsTheTitleAndFrameAdvanceRunsOneFrame)
     EXPECT_EQ(0, tool.finish()) << tool.output();
 }
 
+TEST(ToolTest, WhenTheToolHasSentEverythingTheTitleStopsUntilItIsToldToPlay)
+{
+    ToolRun tool;
+    delete tool.expect("Window");
+    ASSERT_EQ(0, value(tool.ask("LoadGroup", std::string(kHeader) + group("group", { 5 }))));
+    ASSERT_TRUE(waitFor([&] { return frames(tool, 5) >= 3; })) << tool.record();
+
+    // The player puts the stage into edit mode, in which the title does not run.
+    tool.send("ToolsInitFinished");
+    synchronize(tool);
+    const int stopped = frames(tool, 5);
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    EXPECT_EQ(stopped, frames(tool, 5));
+
+    tool.send("Play");
+    synchronize(tool);
+    EXPECT_TRUE(waitFor([&] { return frames(tool, 5) > stopped + 3; })) << tool.record();
+    tool.send("Quit");
+    EXPECT_EQ(0, tool.finish()) << tool.output();
+}
+
 TEST(ToolTest, StatisticsAreSentWhileTheToolAsksForThem)
 {
     ToolRun tool;
@@ -215,7 +236,9 @@ TEST(ToolTest, TheStageIsChosenByTheEnvironment)
         << tool.output();
 
     ToolRun named({ "MLE_STAGE=MleIvStage" });
-    EXPECT_NE(nullptr, named.expect("Window")) << named.output();
+    AtkWireMsg *window = named.expect("Window");
+    EXPECT_NE(nullptr, window) << named.output();
+    delete window;
 }
 
 // What a tool must give the player to be taken as one.

@@ -1,0 +1,98 @@
+name: Coverage (Ubuntu 24.04)
+
+# Build the player with gcov instrumentation, run the unit tests, and report
+# the line coverage of the sources of the player (main.cxx and title.cxx) in
+# the summary of the run. The gcov files are the artifact. Nothing fails on the
+# numbers.
+on:
+  workflow_run:
+    workflows: [ "Continuous Integration Build (Ubuntu 24.04)" ]
+    types: [ completed ]
+    branches: [ master ]
+  workflow_dispatch:  # Allow manual triggers
+
+env:
+  MLE_ROOT: ${{ github.workspace }}/MagicLantern
+  # Coin and SoXt, from the mle-parts third-party artifact.
+  COIN_ROOT: ${{ github.workspace }}/coin_install
+  SOXT_ROOT: ${{ github.workspace }}/soxt_install
+
+jobs:
+  coverage:
+    name: Ubuntu 24.04 Coverage
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+
+    steps:
+      # Test the same commit that was built.
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake libgtest-dev xvfb xauth \
+            freeglut3-dev libfreeimage-dev libx11-dev libxt-dev libxmu-dev libxi-dev \
+            libxpm-dev libmotif-dev
+
+      - name: Download the Debug build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          gh run download $RUN_ID \
+            --repo ${{ github.repository }} \
+            --name mle-players-ubuntu-24.04-Debug \
+            --dir "$MLE_ROOT"
+          gh run download \
+            --repo magic-lantern-studio/mle-parts \
+            --name coin-soxt-ubuntu-24.04 \
+            --dir .
+
+      # The player of the artifact is replaced by one that counts the lines it runs.
+      - name: Build and install the player with coverage
+        run: |
+          cmake -S Players/rehearsal/build/linux -B build/player -G "Unix Makefiles" \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="--coverage" \
+            -DCMAKE_INSTALL_PREFIX="$MLE_ROOT" \
+            -DCMAKE_PREFIX_PATH="$MLE_ROOT;$COIN_ROOT;$SOXT_ROOT"
+          cmake --build build/player --parallel 4
+          cmake --install build/player
+
+      - name: Build the unit tests
+        run: |
+          cmake -S Players/test/linux/playerTest -B build/playerTest -G "Unix Makefiles" \
+            -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build/playerTest --parallel 4
+
+      - name: Run the unit tests
+        run: xvfb-run -a -s "-screen 0 1280x1024x24" ctest --test-dir build/playerTest --output-on-failure
+
+      # The lines that the player runs before it starts itself again (it replaces
+      # its process) are not counted: gcov writes its counts when a process ends.
+      - name: Report the coverage
+        run: |
+          object_dir=$(dirname "$(find build/player -name main.cxx.gcda)")
+          mkdir gcov
+          (cd gcov && for source in main title; do
+            gcov -o "$GITHUB_WORKSPACE/$object_dir" "$GITHUB_WORKSPACE/$object_dir/$source.cxx.gcda" |
+              grep -A1 "rehearsal/src/$source.cxx'"
+          done) | tee gcov/summary.txt
+          {
+            echo "### Line coverage of the rehearsal player"
+            echo '```'
+            cat gcov/summary.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the gcov files
+        uses: actions/upload-artifact@v4
+        with:
+          name: mle-players-coverage
+          path: |
+            gcov/main.cxx.gcov
+            gcov/title.cxx.gcov
+            gcov/summary.txt

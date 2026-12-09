@@ -80,6 +80,9 @@ foreach(part ${test_parts})
     PREFIX "" DEBUG_POSTFIX "d"
     LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/parts)
   target_include_directories(${part} PRIVATE $ENV{MLE_ROOT}/include)
+  # With UBSan, a cast to the actor of another part would need the type information of that
+  # part, which is a library of its own: do not check the type of the object in a cast.
+  target_compile_options(${part} PRIVATE -fno-sanitize=vptr)
   # The macros must match the player.
   target_compile_definitions(${part} PRIVATE
     MLE_REHEARSAL
