@@ -67,7 +67,7 @@ std::string PlayerRun::describe() const
 }
 
 PlayerRun runPlayer(const std::vector<std::string> &arguments,
-    const std::vector<std::string> &settings, int seconds)
+    const std::vector<std::string> &settings, int seconds, bool readOnly)
 {
     PlayerRun run = { false, -1, 0, "", "", };
 
@@ -82,6 +82,13 @@ PlayerRun runPlayer(const std::vector<std::string> &arguments,
     for (const std::string &argument : arguments)
         argv.push_back((char *)argument.c_str());
     argv.push_back(NULL);
+
+    if (readOnly)
+    {
+        // The test actor can still write its record.
+        std::ofstream(directory / "record");
+        fs::permissions(directory, fs::perms::owner_read | fs::perms::owner_exec);
+    }
 
     int out[2];
     if (pipe(out) != 0)
@@ -138,6 +145,7 @@ PlayerRun runPlayer(const std::vector<std::string> &arguments,
         run.signal = WTERMSIG(state);
 
     run.record = contents(directory / "record");
+    fs::permissions(directory, fs::perms::owner_all);
     fs::remove_all(directory);
     return run;
 }

@@ -38,6 +38,9 @@
 // COPYRIGHT_END
 
 #include <stdlib.h>
+#include <unistd.h>
+
+#include <fstream>
 
 #include "gtest/gtest.h"
 
@@ -58,4 +61,94 @@ TEST(PlayerTest, ATitleStartsPlaysItsFramesAndEnds)
     EXPECT_EQ(0, run.status) << run.describe();
     EXPECT_EQ("init 0\nframe 1\nframe 2\nframe 3\nframe 4\nframe 5\n", run.record)
         << run.describe();
+}
+
+namespace {
+
+const char *const kFive = "init 0\nframe 1\nframe 2\nframe 3\nframe 4\nframe 5\n";
+
+// A workprint of a test, which is removed after it.
+class Workprint
+{
+  public:
+    explicit Workprint(const char *text)
+        : m_name(::testing::TempDir() + "player-" + std::to_string(getpid()) + ".dwp")
+    {
+        std::ofstream(m_name) << text;
+    }
+    ~Workprint() { remove(m_name.c_str()); }
+    const std::string &name() const { return m_name; }
+
+  private:
+    std::string m_name;
+};
+
+// The player ends by itself, with a failure status and a message.
+void expectRefused(const PlayerRun &run, const char *message)
+{
+    EXPECT_FALSE(run.timedOut) << run.describe();
+    EXPECT_EQ(0, run.signal) << run.describe();
+    EXPECT_NE(0, run.status) << run.describe();
+    EXPECT_NE(std::string::npos, run.output.find(message)) << run.describe();
+}
+
+}
+
+TEST(PlayerArgumentsTest, TheVerboseOptionIsNotTheWorkprint)
+{
+    for (const std::vector<std::string> &arguments :
+        { std::vector<std::string>{ "-v", "Play.dwp" }, { "Play.dwp", "-v" } })
+    {
+        PlayerRun run = runPlayer(arguments, { "PLAYER_TEST_FRAMES=5" });
+        EXPECT_EQ(0, run.status) << run.describe();
+        EXPECT_EQ(kFive, run.record) << run.describe();
+    }
+}
+
+TEST(PlayerArgumentsTest, AnUnknownOptionOrASecondWorkprintShowsTheUsage)
+{
+    expectRefused(runPlayer({ "-x", "Play.dwp" }), "Syntax:");
+    expectRefused(runPlayer({ "Play.dwp", "Play.dwp" }), "Syntax:");
+    expectRefused(runPlayer({ "-v" }), "Syntax:");
+}
+
+TEST(PlayerStartTest, AWorkprintThatCannotBeReadIsRefused)
+{
+    expectRefused(runPlayer({ "NoSuchFile.dwp" }), "not a valid workprint");
+    expectRefused(runPlayer({ "." }), "not a valid workprint");
+    expectRefused(runPlayer({ Workprint("").name() }), "not a valid workprint");
+    Workprint bad("this is not a workprint\n");
+    expectRefused(runPlayer({ bad.name() }), "not a valid workprint");
+}
+
+TEST(PlayerStartTest, AnUnknownStageClassIsRefused)
+{
+    Workprint workprint("#DWP 1.0 ascii\n( Stage TestStage NoSuchStage )\n");
+    expectRefused(runPlayer({ workprint.name() }), "failed to load stage");
+}
+
+TEST(PlayerStartTest, AStageWithoutAClassIsRefused)
+{
+    Workprint workprint("#DWP 1.0 ascii\n( Stage TestStage )\n");
+    expectRefused(runPlayer({ workprint.name() }), "player ERROR");
+}
+
+TEST(PlayerStartTest, AnUnknownPlayModeIsRefused)
+{
+    expectRefused(runPlayer({ "Play.dwp" }, { "__MLE_PLAY_MODE__=other" }),
+        "unknown play mode");
+}
+
+TEST(PlayerStartTest, WithoutADisplayThePlayerEnds)
+{
+    expectRefused(runPlayer({ "Play.dwp" }, { "DISPLAY" }), "display");
+}
+
+TEST(PlayerStartTest, ATitlePlaysInADirectoryThatCannotBeWritten)
+{
+    if (geteuid() == 0)
+        GTEST_SKIP() << "root can write any directory";
+    PlayerRun run = runPlayer({ "Play.dwp" }, { "PLAYER_TEST_FRAMES=5" }, 60, true);
+    EXPECT_EQ(0, run.status) << run.describe();
+    EXPECT_EQ(kFive, run.record) << run.describe();
 }

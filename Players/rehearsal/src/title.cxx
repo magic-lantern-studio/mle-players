@@ -233,12 +233,12 @@ InitEnv(int argc,char **argv)
 	    
 	    // Load a local workprint.
 		MLE_TRACE_INFO(g_traceFd, Loading DWP);
-	    _mlWorkprint = mlLoadWorkprint(argv[1]);
+	    _mlWorkprint = mlLoadWorkprint(argv[argc - 1]);
 
         if (_mlWorkprint == NULL)
 	    {
 			printf("%s: ERROR: %s is not a valid workprint file.\n",
-				argv[0], argv[1]);
+				argv[0], argv[argc - 1]);
 			exit(-1);
 	    }
 
@@ -301,13 +301,13 @@ InitEnv(int argc,char **argv)
 		char *mleRootPath = getenv("MLE_ROOT");
 		if (! mleRootPath)
         {
-			sprintf(addPath, "C:\\Program Files\\WizzerWorks\\MagicLantern\\bin\\rehearsal");
+			snprintf(addPath, sizeof(addPath), "C:\\Program Files\\WizzerWorks\\MagicLantern\\bin\\rehearsal");
 		} else
 		{
 #if _WIN64
-			sprintf(addPath, "%s\\bin64\\rehearsal", mleRootPath);
+			snprintf(addPath, sizeof(addPath), "%s\\bin64\\rehearsal", mleRootPath);
 #else
-			sprintf(addPath, "%s\\bin\\rehearsal", mleRootPath);
+			snprintf(addPath, sizeof(addPath), "%s\\bin\\rehearsal", mleRootPath);
 #endif /* _WIN64 */
 		}
 
@@ -348,12 +348,12 @@ InitEnv(int argc,char **argv)
 
         // Load DWP before creating stage using a local workprint.
 		MLE_TRACE_INFO(g_traceFd, Loading DWP in mlplay mode);
-	    _mlWorkprint = mlLoadWorkprint(argv[1]);
+	    _mlWorkprint = mlLoadWorkprint(argv[argc - 1]);
 
         if (_mlWorkprint == NULL)
 	    {
             printf("player ERROR: %s is not a valid workprint "
-			   "file (on restart).\n", argv[1]);
+			   "file (on restart).\n", argv[argc - 1]);
 		    exit(-1);
 	    }
 
@@ -489,6 +489,11 @@ InitEnv(int argc,char **argv)
 	    void toolsInitFinished(void *);
 	    _mlPlayer->setToolsInitFinishedCB(toolsInitFinished);
 	}
+	else
+	{
+	    printf("player ERROR: unknown play mode '%s'.\n", mlPlayMode);
+	    exit(-1);
+	}
 
 #if defined(__linux__) || defined(__APPLE__)
 #ifdef Q_OS_UNIX
@@ -546,6 +551,11 @@ selectStage(MleDwpItem *top,
 		*callerStageClass = strdup("MleIvStage");
 #endif /* _WINDOWS */
 	}
+    else if (stage->getName() == NULL || stage->getStageClass() == NULL)
+    {
+        printf("player ERROR: the stage of the workprint has no class.\n");
+        exit(-1);
+    }
     else
     {
 #if defined(_WINDOWS)

@@ -56,8 +56,10 @@ struct PlayerRun
 // Run the player with the arguments in a new, empty directory that has a copy
 // of Play.dwp. The environment is that of the test, with the libraries of the
 // player and the test actor on the library path, and the settings
-// (NAME=value). The player is killed after the time limit.
+// (NAME=value, or NAME to remove a variable). With readOnly the player cannot
+// make files in the directory. The player is killed after the time limit.
 PlayerRun runPlayer(const std::vector<std::string> &arguments,
-    const std::vector<std::string> &settings = {}, int seconds = 60);
+    const std::vector<std::string> &settings = {}, int seconds = 60,
+    bool readOnly = false);
 
 #endif /* __RUNPLAYER_H_ */

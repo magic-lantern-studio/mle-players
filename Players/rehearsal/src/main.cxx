@@ -186,6 +186,8 @@ main(int argc, char *argv[])
 	ArgStruct args;
 
 	g_traceFd = mlFOpen("playerTrace.log", "a+");
+	if (g_traceFd == NULL)
+		g_traceFd = stderr;
 	MLE_TRACE_INFO(g_traceFd, Before arg parsing);
 
 	// Parse arguments.
