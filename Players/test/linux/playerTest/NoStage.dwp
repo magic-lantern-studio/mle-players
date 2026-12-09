@@ -1,0 +1,11 @@
+#DWP 1.0 ascii
+# A title without a stage: the player plays it on the Inventor stage.
+( Scene scene1 MleScene
+  ( HeaderFile mle/MleScene.h )
+  ( Group group1 MleGroup
+    ( HeaderFile mle/MleGroup.h )
+    ( Actor first TestPlayActor
+      ( Property id int 1 )
+    )
+  )
+)

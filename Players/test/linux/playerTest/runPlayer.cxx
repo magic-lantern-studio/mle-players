@@ -41,6 +41,7 @@
 #include <poll.h>
 #include <signal.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -48,6 +49,8 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+
+#include <X11/Xlib.h>
 
 namespace fs = std::filesystem;
 
@@ -59,6 +62,49 @@ static std::string contents(const fs::path &file)
     return text.str();
 }
 
+// Ask the windows that handle WM_DELETE_WINDOW to close, as a window manager
+// does for the button of the window. This is the number of windows asked.
+static int closeWindows()
+{
+    Display *display = XOpenDisplay(NULL);
+    if (display == NULL)
+        return 0;
+    Atom protocols = XInternAtom(display, "WM_PROTOCOLS", False);
+    Atom deleteWindow = XInternAtom(display, "WM_DELETE_WINDOW", False);
+    Window root, parent, *windows = NULL;
+    unsigned int count = 0;
+    int asked = 0;
+    XQueryTree(display, DefaultRootWindow(display), &root, &parent, &windows, &count);
+    for (unsigned int i = 0; i < count; i++)
+    {
+        Atom *list = NULL;
+        int length = 0;
+        if (! XGetWMProtocols(display, windows[i], &list, &length))
+            continue;
+        for (int k = 0; k < length; k++)
+        {
+            if (list[k] != deleteWindow)
+                continue;
+            XEvent event;
+            memset(&event, 0, sizeof(event));
+            event.xclient.type = ClientMessage;
+            event.xclient.window = windows[i];
+            event.xclient.message_type = protocols;
+            event.xclient.format = 32;
+            event.xclient.data.l[0] = (long)deleteWindow;
+            event.xclient.data.l[1] = CurrentTime;
+            XSendEvent(display, windows[i], False, NoEventMask, &event);
+            asked++;
+        }
+        XFree(list);
+    }
+    if (windows)
+        XFree(windows);
+    XSync(display, False);
+    XCloseDisplay(display);
+    return asked;
+}
+
 std::string PlayerRun::describe() const
 {
     return "timed out " + std::to_string(timedOut) + ", status " +
@@ -67,7 +113,8 @@ std::string PlayerRun::describe() const
 }
 
 PlayerRun runPlayer(const std::vector<std::string> &arguments,
-    const std::vector<std::string> &settings, int seconds, bool readOnly)
+    const std::vector<std::string> &settings, int seconds, bool readOnly,
+    bool closeWindow)
 {
     PlayerRun run = { false, -1, 0, "", "", };
 
@@ -75,7 +122,9 @@ PlayerRun runPlayer(const std::vector<std::string> &arguments,
     if (! mkdtemp(name))
         return run;
     const fs::path directory(name);
-    fs::copy_file(PLAYER_TEST_DIR "/Play.dwp", directory / "Play.dwp");
+    for (const fs::directory_entry &entry : fs::directory_iterator(PLAYER_TEST_DIR))
+        if (entry.path().extension() == ".dwp")
+            fs::copy_file(entry.path(), directory / entry.path().filename());
 
     // The player starts itself again by argv[0], and adds to the library path.
     std::vector<char *> argv = { (char *)PLAYER_PROGRAM };
@@ -118,12 +167,20 @@ PlayerRun runPlayer(const std::vector<std::string> &arguments,
 
     // Read the output until the player closes it, or the time is over.
     const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
+    bool closed = false;
     for (;;)
     {
+        // The window is closed once the title is playing.
+        if (closeWindow && ! closed &&
+            contents(directory / "record").find("frame 1 2") != std::string::npos)
+            closed = closeWindows() > 0;
         const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
             end - std::chrono::steady_clock::now()).count();
         struct pollfd ready = { out[0], POLLIN, 0 };
-        if (left <= 0 || poll(&ready, 1, (int)left) <= 0)
+        int waited = poll(&ready, 1, closeWindow ? 100 : (int)left);
+        if (waited == 0 && left > 0 && closeWindow)
+            continue;
+        if (left <= 0 || waited < 0)
         {
             run.timedOut = true;
             kill(-child, SIGKILL);

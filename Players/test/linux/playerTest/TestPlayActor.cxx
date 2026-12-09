@@ -2,8 +2,7 @@
  * @file TestPlayActor.cxx
  *
  * An actor in a library of its own, which the player loads by the name of its
- * class. It records what the player does to the title in the file named by
- * PLAYER_TEST_RECORD, and ends the title after PLAYER_TEST_FRAMES frames.
+ * class.
  */
 
 // COPYRIGHT_BEGIN
@@ -39,55 +38,58 @@
 //
 // COPYRIGHT_END
 
-#include <stdio.h>
-#include <stdlib.h>
+#include "TestPlay.h"
 
-#include "mle/MleActor.h"
 #include "mle/MleActorClass.h"
 #include "mle/MleDirector.h"
 #include "mle/MleScheduler.h"
 
-static void record(const char *what, int value)
-{
-    const char *name = getenv("PLAYER_TEST_RECORD");
-    FILE *file = name ? fopen(name, "a") : NULL;
-    if (file)
-    {
-        fprintf(file, "%s %d\n", what, value);
-        fclose(file);
-    }
-}
-
-class TestPlayActor : public MleActor
-{
-    MLE_ACTOR_HEADER(TestPlayActor);
-
-  public:
-    TestPlayActor() : m_frame(0) {}
-    virtual ~TestPlayActor() {}
-
-    virtual void init(void)
-    {
-        record("init", 0);
-        g_theTitle->m_theScheduler->insertFunc(PHASE_ACTOR, frame, this, this);
-    }
-
-  private:
-    static void frame(void *data)
-    {
-        TestPlayActor *actor = (TestPlayActor *)data;
-        const char *frames = getenv("PLAYER_TEST_FRAMES");
-        record("frame", ++actor->m_frame);
-        if (actor->m_frame >= (frames ? atoi(frames) : 1))
-            g_theTitle->m_quit = TRUE;
-    }
-
-    int m_frame;
-};
-
 MLE_ACTOR_SOURCE(TestPlayActor,MleActor)
+
+TestPlayActor *TestPlayActor::s_leader = NULL;
 
 void TestPlayActor::initClass(void)
 {
     mleRegisterActorClass(TestPlayActor,MleActor);
+    mleRegisterActorMember(TestPlayActor,id,int);
+}
+
+TestPlayActor::TestPlayActor() : id(0), m_frame(0)
+{
+}
+
+TestPlayActor::~TestPlayActor()
+{
+    g_theTitle->m_theScheduler->remove(this);
+    if (s_leader == this)
+        s_leader = NULL;
+}
+
+void TestPlayActor::init(void)
+{
+    testPlayRecord("init", id);
+    if (s_leader == NULL)
+        s_leader = this;
+    g_theTitle->m_theScheduler->insertFunc(PHASE_ACTOR, frame, this, this);
+}
+
+void TestPlayActor::frame(void *data)
+{
+    TestPlayActor *actor = (TestPlayActor *)data;
+    const char *frames = getenv("PLAYER_TEST_FRAMES");
+    testPlayRecord("frame", actor->id, ++actor->m_frame);
+    if (actor == s_leader && actor->m_frame >= (frames ? atoi(frames) : 1))
+        g_theTitle->m_quit = TRUE;
+}
+
+void TestPlayActor::getProperty(MleObject *object, const char *name, unsigned char **value)
+{
+    if (strcmp("id", name) == 0)
+        *((int *)value) = ((TestPlayActor *)object)->getIdProperty();
+}
+
+void TestPlayActor::setProperty(MleObject *object, const char *name, unsigned char *value)
+{
+    if (strcmp("id", name) == 0)
+        ((TestPlayActor *)object)->setIdProperty(*((int *)value));
 }

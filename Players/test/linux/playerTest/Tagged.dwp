@@ -1,0 +1,31 @@
+#DWP 1.0 ascii
+# Actors for one stage or another. The stage is TestStage.
+( Stage TestStage MleIvStage )
+( ActorDef TestPlayActor
+  ( HeaderFile TestPlay.h )
+  ( PropertyDef id int )
+)
+( Scene scene1 MleScene
+  ( HeaderFile mle/MleScene.h )
+  ( Group group1 MleGroup
+    ( HeaderFile mle/MleGroup.h )
+    ( Actor none TestPlayActor
+      ( Property id int 1 )
+    )
+    ( Actor +rehearsal rehearsalOnly TestPlayActor
+      ( Property id int 2 )
+    )
+    ( Actor +TestStage stageOnly TestPlayActor
+      ( Property id int 3 )
+    )
+    ( Actor +rehearsal +TestStage both TestPlayActor
+      ( Property id int 4 )
+    )
+    ( Actor +rehearsal +other otherStage TestPlayActor
+      ( Property id int 5 )
+    )
+    ( Actor +runtime runtimeOnly TestPlayActor
+      ( Property id int 6 )
+    )
+  )
+)

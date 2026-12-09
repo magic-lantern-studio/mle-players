@@ -59,13 +59,13 @@ TEST(PlayerTest, ATitleStartsPlaysItsFramesAndEnds)
     PlayerRun run = runPlayer({ "Play.dwp" }, { "PLAYER_TEST_FRAMES=5" });
     EXPECT_FALSE(run.timedOut) << run.describe();
     EXPECT_EQ(0, run.status) << run.describe();
-    EXPECT_EQ("init 0\nframe 1\nframe 2\nframe 3\nframe 4\nframe 5\n", run.record)
+    EXPECT_EQ("init 0\nframe 0 1\nframe 0 2\nframe 0 3\nframe 0 4\nframe 0 5\n", run.record)
         << run.describe();
 }
 
 namespace {
 
-const char *const kFive = "init 0\nframe 1\nframe 2\nframe 3\nframe 4\nframe 5\n";
+const char *const kFive = "init 0\nframe 0 1\nframe 0 2\nframe 0 3\nframe 0 4\nframe 0 5\n";
 
 // A workprint of a test, which is removed after it.
 class Workprint

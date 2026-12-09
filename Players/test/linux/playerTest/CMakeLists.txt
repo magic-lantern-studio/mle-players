@@ -61,6 +61,7 @@ if (NOT EXISTS ${PLAYER_PROGRAM})
 endif()
 
 find_package(GTest REQUIRED)
+find_package(X11 REQUIRED)
 
 set(library_path ${CMAKE_CURRENT_BINARY_DIR}/parts $ENV{MLE_ROOT}/lib/rehearsal $ENV{MLE_ROOT}/lib)
 foreach(root COIN_ROOT SOXT_ROOT)
@@ -70,29 +71,32 @@ foreach(root COIN_ROOT SOXT_ROOT)
 endforeach()
 list(JOIN library_path ":" library_path)
 
-# The test actor. A Debug player looks for the name with the postfix d. Its
+# The test actor, role and set. A Debug player looks for the name with the postfix d. Its
 # symbols are those of the libraries of the player.
-add_library(TestPlayActor MODULE TestPlayActor.cxx)
-set_target_properties(TestPlayActor PROPERTIES
-  PREFIX "" DEBUG_POSTFIX "d"
-  LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/parts)
-target_include_directories(TestPlayActor PRIVATE $ENV{MLE_ROOT}/include)
-# The macros must match the player.
-target_compile_definitions(TestPlayActor PRIVATE
-  MLE_REHEARSAL
-  MLE_DIGITAL_WORKPRINT
-  MLE_NOT_UTIL_DLL
-  MLE_NOT_RUNTIME_DLL
-  MLE_NOT_DWP_DLL
-  $<$<CONFIG:Debug>:MLE_DEBUG>)
+set(test_parts TestPlayActor TestPlayRole TestPlaySet)
+foreach(part ${test_parts})
+  add_library(${part} MODULE ${part}.cxx)
+  set_target_properties(${part} PROPERTIES
+    PREFIX "" DEBUG_POSTFIX "d"
+    LIBRARY_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/parts)
+  target_include_directories(${part} PRIVATE $ENV{MLE_ROOT}/include)
+  # The macros must match the player.
+  target_compile_definitions(${part} PRIVATE
+    MLE_REHEARSAL
+    MLE_DIGITAL_WORKPRINT
+    MLE_NOT_UTIL_DLL
+    MLE_NOT_RUNTIME_DLL
+    MLE_NOT_DWP_DLL
+    $<$<CONFIG:Debug>:MLE_DEBUG>)
+endforeach()
 
-add_executable(playerTest testPlayer.cxx runPlayer.cxx)
-add_dependencies(playerTest TestPlayActor)
+add_executable(playerTest testPlayer.cxx testTitle.cxx runPlayer.cxx)
+add_dependencies(playerTest ${test_parts})
 target_compile_definitions(playerTest PRIVATE
   PLAYER_PROGRAM="${PLAYER_PROGRAM}"
   PLAYER_LIBRARY_PATH="${library_path}"
   PLAYER_TEST_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(playerTest GTest::gtest_main)
+target_link_libraries(playerTest GTest::gtest_main X11::X11)
 
 include(GoogleTest)
 enable_testing()
