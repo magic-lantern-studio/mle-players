@@ -1,0 +1,10 @@
+#DWP 1.0 ascii
+# A title with one actor of the test, which ends it. It includes no file.
+( Stage TestStage MleIvStage )
+( Scene scene1 MleScene
+  ( HeaderFile mle/MleScene.h )
+  ( Group group1 MleGroup
+    ( HeaderFile mle/MleGroup.h )
+    ( Actor first TestPlayActor )
+  )
+)

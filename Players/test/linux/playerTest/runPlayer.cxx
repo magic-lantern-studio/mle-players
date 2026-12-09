@@ -1,0 +1,143 @@
+/**
+ * @file runPlayer.cxx
+ */
+
+// COPYRIGHT_BEGIN
+//
+// The MIT License (MIT)
+//
+// Copyright (c) 2003-2026 Wizzer Works
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+//
+//  For information concerning this source code, contact Mark S. Millard,
+//  of Wizzer Works at msm@wizzerworks.com.
+//
+//  More information concerning Wizzer Works may be found at
+//
+//      http://www.wizzerworks.com
+//
+// COPYRIGHT_END
+
+#include "runPlayer.h"
+
+#include <fcntl.h>
+#include <poll.h>
+#include <signal.h>
+#include <stdlib.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
+namespace fs = std::filesystem;
+
+static std::string contents(const fs::path &file)
+{
+    std::ifstream in(file);
+    std::stringstream text;
+    text << in.rdbuf();
+    return text.str();
+}
+
+std::string PlayerRun::describe() const
+{
+    return "timed out " + std::to_string(timedOut) + ", status " +
+        std::to_string(status) + ", signal " + std::to_string(signal) +
+        "\noutput:\n" + output + "\nrecord:\n" + record;
+}
+
+PlayerRun runPlayer(const std::vector<std::string> &arguments,
+    const std::vector<std::string> &settings, int seconds)
+{
+    PlayerRun run = { false, -1, 0, "", "", };
+
+    char name[] = "/tmp/playerTest.XXXXXX";
+    if (! mkdtemp(name))
+        return run;
+    const fs::path directory(name);
+    fs::copy_file(PLAYER_TEST_DIR "/Play.dwp", directory / "Play.dwp");
+
+    // The player starts itself again by argv[0], and adds to the library path.
+    std::vector<char *> argv = { (char *)PLAYER_PROGRAM };
+    for (const std::string &argument : arguments)
+        argv.push_back((char *)argument.c_str());
+    argv.push_back(NULL);
+
+    int out[2];
+    if (pipe(out) != 0)
+        return run;
+    pid_t child = fork();
+    if (child == 0)
+    {
+        // A group of its own, to be killed as a whole.
+        setpgid(0, 0);
+        dup2(out[1], STDOUT_FILENO);
+        dup2(out[1], STDERR_FILENO);
+        close(out[0]);
+        close(out[1]);
+        if (chdir(name) != 0)
+            _exit(127);
+        const char *path = getenv("LD_LIBRARY_PATH");
+        setenv("LD_LIBRARY_PATH", (std::string(PLAYER_LIBRARY_PATH) +
+            (path ? std::string(":") + path : std::string())).c_str(), 1);
+        unsetenv("__MLE_PLAY_MODE__");
+        setenv("PLAYER_TEST_RECORD", (directory / "record").c_str(), 1);
+        for (const std::string &setting : settings)
+            putenv((char *)setting.c_str());
+        execv(PLAYER_PROGRAM, argv.data());
+        _exit(127);
+    }
+    close(out[1]);
+
+    // Read the output until the player closes it, or the time is over.
+    const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
+    for (;;)
+    {
+        const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
+            end - std::chrono::steady_clock::now()).count();
+        struct pollfd ready = { out[0], POLLIN, 0 };
+        if (left <= 0 || poll(&ready, 1, (int)left) <= 0)
+        {
+            run.timedOut = true;
+            kill(-child, SIGKILL);
+            break;
+        }
+        char buffer[4096];
+        ssize_t count = read(out[0], buffer, sizeof(buffer));
+        if (count <= 0)
+            break;
+        run.output.append(buffer, count);
+    }
+    close(out[0]);
+
+    int state = 0;
+    waitpid(child, &state, 0);
+    if (WIFEXITED(state))
+        run.status = WEXITSTATUS(state);
+    else if (WIFSIGNALED(state))
+        run.signal = WTERMSIG(state);
+
+    run.record = contents(directory / "record");
+    fs::remove_all(directory);
+    return run;
+}
