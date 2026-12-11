@@ -21,3 +21,8 @@
 **/depcomp
 **/exampleProgram
 Players/rehearsal/build/linux/src/player
+
+## Linux CMake: the Release and Debug build folders of mle-core-env/build/linux/Makefile.cmake
+
+/Players/rehearsal/build/*_release/
+/Players/rehearsal/build/*_debug/
