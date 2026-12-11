@@ -26,3 +26,9 @@ Players/rehearsal/build/linux/src/player
 
 /Players/rehearsal/build/*_release/
 /Players/rehearsal/build/*_debug/
+
+## Linux CMake: the Release and Debug build folders of the unit tests in
+## mle-core-env/build/linux/Makefile.tests
+
+/Players/test/linux/*_release/
+/Players/test/linux/*_debug/
