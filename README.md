@@ -12,3 +12,5 @@ GitHub Actions for Windows (Visual Studio 2022): <a href="https://github.com/mag
 ## Documentation
 
 More documentation on the Magic Lantern Players may be found on the [mle-players Project wiki](https://github.com/magic-lantern-studio/mle-players/wiki).
+
+The [API reference](https://magic-lantern-studio.github.io/mle-players/) describes the interface of the Rehearsal Player ActiveX control. It is also available as Unix manual pages.
