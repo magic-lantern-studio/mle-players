@@ -1,0 +1,38 @@
+# Doxygen configuration of the mle-players API pages. Run generate.sh, which
+# sets PLAYERS_SRC (the Players directory of a checkout of the sources) and runs
+# doxygen from the root of the gh-pages branch.
+
+PROJECT_NAME           = "mle-players"
+PROJECT_BRIEF          = "Magic Lantern Rehearsal Player ActiveX Control API"
+PROJECT_NUMBER         = 1.0.0
+
+# The interface definition of the ActiveX control: the players have no headers
+# for other programs.
+INPUT                  = doxygen/overview.md \
+                         $(PLAYERS_SRC)/win32/src/msvc17/RehearsalPlayer/RehearsalPlayer.idl
+STRIP_FROM_PATH        = . \
+                         $(PLAYERS_SRC)/win32/src/msvc17/RehearsalPlayer
+USE_MDFILE_AS_MAINPAGE = doxygen/overview.md
+
+# Document everything that the headers declare, whether it has a comment or not.
+EXTRACT_ALL            = YES
+JAVADOC_AUTOBRIEF      = YES
+
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+OUTPUT_DIRECTORY       = .
+GENERATE_HTML          = YES
+HTML_OUTPUT            = .
+GENERATE_TREEVIEW      = YES
+SEARCHENGINE           = YES
+
+GENERATE_MAN           = YES
+MAN_OUTPUT             = man
+MAN_EXTENSION          = .3
+# A page for each function and member, such as "man IAuStage".
+MAN_LINKS              = YES
+
+GENERATE_LATEX         = NO
+HAVE_DOT               = NO
+QUIET                  = YES

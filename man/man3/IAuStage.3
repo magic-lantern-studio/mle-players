@@ -1,0 +1,63 @@
+.TH "IAuStage" 3 "Version 1.0.0" "mle-players" \" -*- nroff -*-
+.ad l
+.nh
+.SH NAME
+IAuStage
+.SH SYNOPSIS
+.br
+.PP
+.PP
+\fRimport <RehearsalPlayer\&.idl;\fP
+.PP
+Inherits IDispatch\&.
+.SS "Public Member Functions"
+
+.in +1c
+.ti -1c
+.RI "HRESULT \fBinit\fP ([in] BSTR cmdline)"
+.br
+.ti -1c
+.RI "HRESULT \fBrun\fP (void)"
+.br
+.ti -1c
+.RI "HRESULT \fBcleanup\fP (void)"
+.br
+.ti -1c
+.RI "HRESULT \fBisRunning\fP ([out] BOOL *running)"
+.br
+.ti -1c
+.RI "HRESULT \fBsetDigitalWorkprint\fP ([in] BSTR dwp)"
+.br
+.ti -1c
+.RI "HRESULT \fBstartPlayer\fP ([in] BSTR cmdline)"
+.br
+.in -1c
+.SS "Properties"
+
+.in +1c
+.ti -1c
+.RI "LONG_PTR \fBHWND\fP\fR [get]\fP"
+.br
+.in -1c
+.SH "Member Function Documentation"
+.PP 
+.SS "HRESULT IAuStage::cleanup (void)"
+
+.SS "HRESULT IAuStage::init ([in] BSTR cmdline)"
+
+.SS "HRESULT IAuStage::isRunning ([out] BOOL * running)"
+
+.SS "HRESULT IAuStage::run (void)"
+
+.SS "HRESULT IAuStage::setDigitalWorkprint ([in] BSTR dwp)"
+
+.SS "HRESULT IAuStage::startPlayer ([in] BSTR cmdline)"
+
+.SH "Property Documentation"
+.PP 
+.SS "LONG_PTR IAuStage::HWND\fR [get]\fP"
+
+
+.SH "Author"
+.PP 
+Generated automatically by Doxygen for mle-players from the source code\&.
