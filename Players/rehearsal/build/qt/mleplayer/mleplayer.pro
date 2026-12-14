@@ -1,86 +1,75 @@
+# The Rehearsal Player for the Qt Runtime Engine, with the Qt variant of the
+# Inventor stage. Build and install the Magic Lantern core libraries, the Qt
+# builds of mle-core-mlert, mle-parts, mle-atk and mle-loaders before it.
+
 QT += widgets opengl
+
+TARGET = player
 
 CONFIG += c++11 console
 CONFIG -= app_bundle
 
 # The following define makes your compiler emit warnings if you use
-# any Qt feature that has been marked deprecated (the exact warnings
+# any feature of Qt which as been marked deprecated (the exact warnings
 # depend on your compiler). Please consult the documentation of the
 # deprecated API in order to know how to port your code away from it.
 DEFINES += QT_DEPRECATED_WARNINGS
 
-# You can also make your code fail to compile if it uses deprecated APIs.
+# You can also make your code fail to compile if you use deprecated APIs.
 # In order to do so, uncomment the following line.
 # You can also select to disable deprecated APIs only up to a certain version of Qt.
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
-unix {
-    MLE_ROOT=/opt/MagicLantern
+DEFINES += \
+    MLE_QT \
+    MLE_SOQT \
+    MLE_REHEARSAL \
+    MLE_DIGITAL_WORKPRINT \
+    MLE_NOT_UTIL_DLL \
+    MLE_NOT_MATH_DLL \
+    MLE_NOT_DWP_DLL \
+    MLE_NOT_RUNTIME_DLL \
+    MLE_NOT_IVSTAGE_DLL
+
+# The libraries and parts that the Debug player links are named with a "d".
+CONFIG(debug, debug|release) {
+    DEFINES += MLE_DEBUG
+    LIB_SUFFIX = d
 }
-# Suppress the default RPATH
-unix: QMAKE_LFLAGS_RPATH=
-unix: QMAKE_LFLAGS += \
-    "-Wl,-rpath,$${MLE_ROOT}/lib/mle/qt/rehearsal \
-     -Wl,-rpath,$${MLE_ROOT}/lib/mle/rehearsal \
-     -Wl,-rpath,$${MLE_ROOT}/lib \
-     -Wl,-rpath,/usr/lib/qt5/bin"
-#unix: QMAKE_LFLAGS += "-Wl,-rpath,\'\$$ORIGIN\'"
+
+# MLE_ROOT, /opt/MagicLantern if not set, has the other libraries and takes
+# the install.
+MLE_ROOT = $$(MLE_ROOT)
+isEmpty(MLE_ROOT): MLE_ROOT = /opt/MagicLantern
 
 INCLUDEPATH += \
     $$PWD/../../../include \
-    /opt/MagicLantern/include \
+    $$MLE_ROOT/include \
     /usr/local/include
 
-DEFINES += \
-    MLE_NOT_DLL \
-    MLE_DIGITAL_WORKPRINT \
-    MLE_REHEARSAL \
-    MLE_SOQT \
-    MLE_QT
-
 SOURCES += \
-        $$PWD/../../../src/main.cxx \
-        $$PWD/../../../src/title.cxx
+    $$PWD/../../../src/main.cxx \
+    $$PWD/../../../src/title.cxx
 
-unix:!macx {
-LIBS = \
-        -L$${MLE_ROOT}/lib/mle/rehearsal -lmlert \
-        -L$${MLE_ROOT}/lib/mle/qt/rehearsal -lmleatk \
-        -L$${MLE_ROOT}/lib -lDWP -lmlmath -lmlutil \
-        -L$${MLE_ROOT}/lib/mle/qt/rehearsal -livroles \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libMle3dRole.so \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libMle3dColorMapMediaRef.so \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libMle3dModelMediaRef.so \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libMle3dTextureMapMediaRef.so \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libMle3dSet.so \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libMleIvStage.so \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libMle2dRole.so \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libMle2dSet.so \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libmlloaders.so \
-        -lCoin -lSoQt
-}
+PARTS_LIB_DIR = $$MLE_ROOT/lib/rehearsal
 
-macx {
-LIBS = \
-        -L$${MLE_ROOT}/lib/mle/qt/rehearsal -lmlert \
-        -L$${MLE_ROOT}/lib/mle/qt/rehearsal -lmleatk \
-        -L$${MLE_ROOT}/lib -lDWP -lmlmath -lmlutil \
-        -L$${MLE_ROOT}/lib/mle/qt.rehearsal -livroles \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libMle3dRole.dylib \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libMle3dColorMapMediaRef.dylib \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libMle3dModelMediaRef.dylib \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libMle3dTextureMapMediaRef.dylib \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libMle3dSet.dylib \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libMleIvStage.dylib \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libMle2dRole.dylib \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libMle2dSet.dylib \
-        $${MLE_ROOT}/lib/mle/qt/rehearsal/libmlloaders.dylib \
-        -L/usr/local/lib -lCoin -lSoQt
-}
+LIBS += \
+    -L$$PARTS_LIB_DIR -lmlert$$LIB_SUFFIX -lmleatk$$LIB_SUFFIX -lmlloaders$$LIB_SUFFIX \
+    -L$$MLE_ROOT/lib -ldwp$$LIB_SUFFIX -lmlmath$$LIB_SUFFIX -lmlutil$$LIB_SUFFIX
 
-# Default rules for deployment.
+# The parts are linked by file name, and kept although the player refers to
+# none of their symbols: they register their classes when they are loaded.
+PARTS = Mle3dRole Mle3dColorMapMediaRef Mle3dModelMediaRef \
+    Mle3dTextureMapMediaRef Mle3dSet MleIvStage Mle2dRole Mle2dSet
+unix:!macx: LIBS += -Wl,--no-as-needed
+for(part, PARTS): LIBS += -l:$${part}$${LIB_SUFFIX}.so
+
+LIBS += -L/usr/local/lib -lSoQt -lCoin -lfreeimage
+
+unix: QMAKE_RPATHDIR += $$PARTS_LIB_DIR $$MLE_ROOT/lib /usr/local/lib
+
+# Default rules for deployment, into MLE_ROOT.
 unix {
-    target.path = /opt/MagicLantern/bin
+    target.path = $$MLE_ROOT/bin/rehearsal
     INSTALLS += target
 }
-#!isEmpty(target.path): INSTALLS += target

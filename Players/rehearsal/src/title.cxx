@@ -51,6 +51,7 @@
 #ifdef MLE_SOQT
 #include <QtGlobal>
 #include <QWidget>
+#include <QCoreApplication>
 
 #include <Inventor/Qt/SoQt.h>
 #endif /* MLE_SOQT */
@@ -608,6 +609,52 @@ int
 MainLoop(void)
 {
 #if defined(__linux__) || defined(__APPLE__)
+#if defined(MLE_SOQT)
+    // Qt gives the stage no file descriptor to wait on: Qt processes the window
+    // events. Only the connection with an authoring tool is waited on.
+    for(;;)
+	{
+		// Deliver the messages of the authoring tool.
+		while (_mlPlayer)
+		{
+			fd_set fdset;
+			FD_ZERO(&fdset);
+			FD_SET(_mlPlayer->getFD(), &fdset);
+			timeval now = { 0, 0 };
+			if (! _mlPlayer->pendingMsgs() &&
+				select(FD_SETSIZE, &fdset, NULL, NULL, &now) <= 0)
+				break;
+
+			if (!(_mlPlayer->recvAndDeliverMsg()))
+			{
+				if (mlGetErrno() == MLE_E_ATKLIB_CONNECTION_LOST)
+					return(-1);
+			}
+			if (_mlPlayer->hasQuit()) goto quit;
+		}
+
+		if (MleStage::g_theStage->getEditing())
+		{
+			if (_mlPlayer == 0 || g_fToolsInitFinished)
+				MleStage::g_theStage->edit();
+
+			// Wait a little for a message, then look at the window again.
+			fd_set fdset;
+			FD_ZERO(&fdset);
+			if (_mlPlayer) FD_SET(_mlPlayer->getFD(), &fdset);
+			timeval wait = { 0, 10000 };
+			select(FD_SETSIZE, &fdset, NULL, NULL, &wait);
+		} else
+		{
+			QCoreApplication::processEvents();
+			Cycle();
+		}
+
+		// Quit on title request, or when the window is closed.
+		if (g_theTitle->m_quit)
+			goto quit;
+    }
+#else
     // Loop forever until the quit flag is true.
     for(;;)
 	{
@@ -700,6 +747,7 @@ MainLoop(void)
                 goto quit;
 		}
     }
+#endif /* ! MLE_SOQT */
 
 quit:
 #ifdef MLE_SOQT
