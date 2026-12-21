@@ -55,7 +55,7 @@
 #include "mle/mlMalloc.h"
 #include "mle/mlAssert.h"
 #include "mle/mlDebug.h"
-#include "mle/mlTrace.h"
+#include "mle/mlLog.h"
 #include "mle/mlFileio.h"
 #include <mle/MlePath.h>
 #include "mle/MleDirector.h"
@@ -104,9 +104,6 @@ Syntax:   player [-v] <workprint>\n\
 Function: Play a Magic Lantern Digital Workprint.\n\
 \n\
 This application plays a Digital Workprint as defined by the specified workprint file.\n";
-
-// File descriptor for trace macros.
-FILE *g_traceFd;
 
 
 #ifdef _WINDOWS
@@ -185,10 +182,9 @@ main(int argc, char *argv[])
 	// Declare local variables.
 	ArgStruct args;
 
-	g_traceFd = mlFOpen("playerTrace.log", "a+");
-	if (g_traceFd == NULL)
-		g_traceFd = stderr;
-	MLE_TRACE_INFO(g_traceFd, Before arg parsing);
+	// Log to playerTrace.log as well as to stderr.
+	mlLogSetFile("playerTrace.log");
+	MLE_LOG_INFO("player", "Before arg parsing");
 
 	// Parse arguments.
 	args.commandName = argv[0];
@@ -204,10 +200,10 @@ main(int argc, char *argv[])
 	args.workprint = NULL;
 	if (!parsed)
 	{
-		MLE_TRACE_ERROR(g_traceFd, argument parsing error);
+		MLE_LOG_ERROR("player", "argument parsing error");
 		exit(1);
 	}
-	MLE_TRACE_INFO(g_traceFd, Successful arg parsing);
+	MLE_LOG_INFO("player", "Successful arg parsing");
 
 	// TODO: Set verbosity levels.
 
